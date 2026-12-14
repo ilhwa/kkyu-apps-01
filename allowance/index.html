@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>용돈기입장</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6c3cf5">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+
+<meta name="claude:search" content="학생용 용돈기입장 웹앱입니다. 1,000·5,000·10,000원 버튼으로 지출과 받은 용돈을 빠르게 적고, 자주 가는 곳 목록에서 사용처를 골라 넣습니다. 남은 돈과 종류별 합계, 한 달 5만원 경고를 보고, 저금통에 넣고 꺼내며 저금 목표와 그래프, 연속 저금 기록을 확인합니다. 가계부, 저축 앱 같은 도구입니다.">
+
+<style>
+@font-face{font-family:LeeSeoyun;src:url(fonts/LeeSeoyun.woff) format('woff');font-display:swap}
+:root{color-scheme:light;
+--bg:#f6f2ff;--ink:#24124d;--mute:#6f6390;
+--main:#6c3cf5;--main2:#6c3cf5;--card:#ffffff;--line:#e6dcff;--lav:#efe8ff;
+--sun:#ffd23f;--pink:#8b5cf6;--pinkbg:#ffffff;--red:#e5293b;--redbg:#ffe9eb;--yel:#fff6d6;--ok:#16a06a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:17px/1.55 LeeSeoyun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:LeeSeoyun,sans-serif;font-weight:400}
+h2{font-size:24px;margin:0 0 10px;line-height:1.2}h3{font-size:19px;margin:0 0 8px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 14px;background:var(--lav);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.pri{background:var(--main);color:#fff;border-color:var(--main);box-shadow:0 6px 16px rgba(108,60,245,.28)}
+button.pink{background:var(--pink);color:#fff;border-color:var(--pink)}
+button.ghost{background:transparent}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px;border-radius:10px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:#fbf9ff;width:100%}
+label{font-size:14px;color:var(--mute);display:block}
+header{background:var(--main);color:#fff;padding:16px 16px 18px;border-radius:0 0 28px 28px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+header h1{font-size:clamp(28px,7vw,40px);margin:0;line-height:1.05}
+header p{margin:2px 0 0;opacity:.85;font-size:15px}
+.hero{background:rgba(255,255,255,.14);border-radius:24px;padding:16px 18px;margin:14px 0}
+.hero span{font-size:15px;opacity:.9}
+.hero .bal{font-size:clamp(40px,11vw,56px);line-height:1.05;margin:2px 0 8px}
+.hero .pill{display:inline-block;background:#fff;color:var(--main);border-radius:20px;padding:4px 12px;font-size:15px}
+nav{display:flex;gap:4px;background:rgba(0,0,0,.18);padding:4px;border-radius:18px}
+nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:10px 16px;border-radius:14px;font-family:LeeSeoyun,sans-serif;font-size:19px;opacity:.8}
+nav a.on{background:#fff;color:var(--main);opacity:1}
+main{padding:18px 0 60px}
+section.view{display:none}section.view.on{display:block}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.card{background:var(--card);border-radius:24px;padding:18px;border:1px solid var(--line);box-shadow:0 4px 18px rgba(80,40,180,.06)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 120px}.nav2{flex-wrap:nowrap}.nav2>*{flex:0 0 auto}.nav2 h2{flex:1 1 auto;text-align:center;margin:0;font-size:21px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 18px rgba(80,40,180,.06);padding:12px 14px}
+.stat b{display:block;font-family:LeeSeoyun,sans-serif;font-weight:400;font-size:clamp(19px,5vw,28px);line-height:1.1;white-space:nowrap}
+.stat{padding:12px 10px!important}
+.stat span{font-size:14px;color:var(--mute)}
+.stat.big{background:var(--main);color:#fff;border-color:var(--main)}.stat.big span{color:#dfe3ff}
+.amount{font-family:LeeSeoyun,sans-serif;font-size:44px;text-align:center;line-height:1.1;padding:8px 0}
+.taps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.taps button{font-family:LeeSeoyun,sans-serif;font-size:21px;min-height:58px;background:var(--lav);border:2px solid #d9c9ff;color:var(--main);border-radius:18px}
+.seg{display:flex;background:var(--lav);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:transparent;min-height:40px;border-radius:12px}
+.seg button.on{background:var(--main);color:#fff}
+.bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--main2);border-radius:9px}
+.warn{border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:700}
+.warn.y{background:var(--yel);border:2px solid #e6b800}
+.warn.r{background:var(--redbg);border:2px solid var(--red);color:var(--red)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .t{flex:1}.list small{color:var(--mute);display:block;font-size:13px}
+.amt{font-family:LeeSeoyun,sans-serif;font-size:19px;white-space:nowrap}
+.out{color:var(--red)}.in{color:var(--ok)}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+.cat{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+.cat span:last-child{text-align:end}.ln{display:flex;justify-content:space-between;gap:8px;margin:5px 0;font-size:15px}
+.pig{background:var(--pinkbg);border-color:var(--line)}
+.pig .taps button{background:var(--main);border-color:var(--main);color:#fff}
+.pigtop{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:center}
+.pigtop svg{width:100%;height:auto}
+.chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
+.chart i{display:block;width:100%;max-width:38px;background:var(--pink);border-radius:8px 8px 3px 3px;min-height:3px}
+.chart em{font-style:normal;font-size:11px;color:var(--ink);white-space:nowrap}
+.goal{padding:10px 0;border-bottom:1px solid var(--line)}.goal:last-child{border-bottom:0}
+.goal .bar i{background:var(--pink)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.days button{min-height:62px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.days button b{font-family:LeeSeoyun,sans-serif;font-weight:400;font-size:20px}
+.days button.on{background:var(--main);color:#fff;border-color:var(--main)}
+.days button.today{border:2px solid var(--sun)}
+.wk{display:flex;gap:4px;flex-wrap:wrap}
+.wk label{flex:1 0 38px;color:var(--ink);font-size:15px}
+.wk input{display:none}
+.wk span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
+.wk input:checked+span{background:var(--main);color:#fff;border-color:var(--main)}
+.time{font-family:LeeSeoyun,sans-serif;font-size:15px;background:var(--main);color:#fff;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.timer{background:var(--main);color:#fff;border-color:var(--main);margin-bottom:14px}
+.timer .clock{font-family:LeeSeoyun,sans-serif;font-size:64px;line-height:1;text-align:center;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.timer button{background:#fff;color:var(--main);border-color:#fff}
+.timer .bar{background:rgba(255,255,255,.25)}.timer .bar i{background:var(--sun)}
+.chk{width:28px;height:28px;min-height:28px;padding:0;border-radius:9px;border:2px solid var(--main2);background:var(--bg);flex:none;font-weight:700;color:#fff;display:grid;place-items:center}
+.chk.done{background:var(--ok);border-color:var(--ok)}
+.done-t{text-decoration:line-through;color:var(--mute)}
+.tag{font-size:12px;border-radius:8px;padding:1px 7px;background:var(--yel);border:1px solid #e6b800;margin-inline-start:4px;white-space:nowrap}
+.tag.late{background:var(--redbg);border-color:var(--red);color:var(--red)}
+.ac{border-inline-start:6px solid var(--main2);padding-inline-start:10px;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:50;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(10,12,40,.55);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal.show{display:flex}
+.pick{display:flex;gap:6px}.pick input{flex:1}.pick button{flex:none;white-space:nowrap}
+.places{max-height:min(50vh,360px);overflow-y:auto;text-align:start;margin:8px 0;border:1px solid var(--line);border-radius:14px;padding:0 10px;overscroll-behavior:contain}
+.places li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}.places li:last-child{border-bottom:0}
+.places .pl{flex:1;text-align:start;background:transparent;border:0;font-size:18px}
+.modal .card{background:var(--bg);max-width:380px;width:100%;text-align:center}
+.modal .big{font-family:LeeSeoyun,sans-serif;font-size:30px;margin:6px 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:14px;border-radius:3px;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.toast{transition:none}}
+.sync{font-size:13px;opacity:.85}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.mt{margin-top:14px}.mb{margin-bottom:14px}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="row" style="justify-content:space-between;align-items:center">
+   <h1 style="flex:1 1 auto;font-size:26px">용돈기입장</h1>
+   <div class="sync" id="sync" style="flex:0 1 auto;text-align:end">이 기기에 저장 중</div>
+  </div>
+  <div class="hero"><span>지금 내 지갑</span><div class="bal" id="heroBal">0원</div><span class="pill" id="heroPig">🐷 저금통 0원</span><p id="hello"></p></div>
+  <nav id="nav">
+   <a href="#money" data-v="money">용돈</a>
+   <a href="#piggy" data-v="piggy">저금통</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+
+<!-- 용돈 -->
+<section class="view" id="v-money">
+ <div class="row mb nav2">
+  <button class="sm ghost" id="mPrev">◀ 지난달</button>
+  <h2 id="mTitle">이번 달</h2>
+  <button class="sm ghost" id="mNext">다음달 ▶</button>
+ </div>
+ <div id="mWarn"></div>
+ <div class="stats" id="mStats"></div>
+ <div class="grid">
+  <div class="card">
+   <h3>돈 적기</h3>
+   <div class="seg" id="kindSeg"><button data-k="out" class="on">💸 썼어요</button><button data-k="in">💰 받았어요</button></div>
+   <div class="amount" id="eAmt">0원</div>
+   <div class="taps" id="eTaps"><button data-a="1000">+1,000</button><button data-a="5000">+5,000</button><button data-a="10000">+10,000</button></div>
+   <div class="row"><button id="eUndo">↩ 되돌리기</button><button id="eReset">처음부터</button></div>
+   <div class="row mt">
+    <div><label for="eDirect">직접 입력 (원)</label><input id="eDirect" type="number" inputmode="numeric" min="0" step="100" placeholder="예: 1500"></div>
+    <div><label for="eDate">날짜</label><input id="eDate" type="date"></div>
+   </div>
+   <div class="row mt">
+    <div style="flex:2 1 230px"><label for="eMemo" id="eMemoL">어디에 썼나요? (사용처)</label><div class="pick"><input id="eMemo" maxlength="40" placeholder="예: 편의점"><button id="pOpen" type="button">📍 보기</button></div></div>
+    <div id="eCatBox"><label for="eCat">종류</label><select id="eCat"></select></div>
+   </div>
+   <button class="pri mt" id="eSave" style="width:100%">저장하기</button>
+  </div>
+  <div class="card">
+   <h3>계산기</h3>
+   <div id="calc"></div>
+   <h3 class="mt">어디에 많이 썼을까?</h3>
+   <div id="cats"></div>
+  </div>
+ </div>
+ <div class="card mt">
+  <h3>이번 달 기록</h3>
+  <ul class="list" id="eList"></ul>
+ </div>
+</section>
+
+<!-- 저금통 -->
+<section class="view" id="v-piggy">
+ <div id="pAsk"></div>
+ <div class="grid">
+  <div class="card pig">
+   <div class="pigtop">
+    <svg viewBox="0 0 160 130" aria-hidden="true"><ellipse cx="80" cy="74" rx="62" ry="46" fill="#ff8fb3"/><circle cx="128" cy="70" r="20" fill="#ff7aa6"/><ellipse cx="134" cy="70" rx="8" ry="10" fill="#e0457b"/><circle cx="131" cy="67" r="2" fill="#8a1d44"/><circle cx="137" cy="67" r="2" fill="#8a1d44"/><circle cx="108" cy="56" r="5" fill="#3a1424"/><path d="M95 30 l14 -18 l8 24z" fill="#ff7aa6"/><rect x="60" y="26" width="34" height="7" rx="3" fill="#8a1d44"/><rect x="40" y="108" width="16" height="18" rx="5" fill="#ff7aa6"/><rect x="96" y="108" width="16" height="18" rx="5" fill="#ff7aa6"/><path d="M18 70 q-14 -4 -8 -16" stroke="#e0457b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="77" cy="14" r="10" fill="#ffd23f" stroke="#e9b800" stroke-width="2"/><text x="77" y="18" font-size="11" text-anchor="middle" fill="#7a5b00">₩</text></svg>
+    <div><span style="color:var(--mute);font-size:14px">저금통에 모인 돈</span><div class="amount" id="pBal" style="text-align:start;color:var(--pink)">0원</div><div id="pStreak" style="font-size:15px"></div></div>
+   </div>
+   <div class="seg mt" id="pSeg"><button data-k="save" class="on">🐷 넣기</button><button data-k="take">🪙 꺼내기</button></div>
+   <div class="amount" id="pAmt">0원</div>
+   <div class="taps" id="pTaps"><button data-a="1000">+1,000</button><button data-a="5000">+5,000</button><button data-a="10000">+10,000</button></div>
+   <div class="row"><button id="pUndo">↩ 되돌리기</button><button id="pReset">처음부터</button></div>
+   <div class="mt"><label for="pMemo" id="pMemoL">메모 (선택)</label><input id="pMemo" maxlength="40" placeholder="예: 세뱃돈 저금"></div>
+   <p class="note" id="pWallet"></p>
+   <button class="pink mt" id="pSave" style="width:100%">저금통에 넣기</button>
+  </div>
+  <div class="card">
+   <h3>저금 목표</h3>
+   <div id="goals"></div>
+   <div class="row mt">
+    <div><label for="gName">목표 이름</label><input id="gName" maxlength="30" placeholder="예: 새 운동화"></div>
+    <div><label for="gAmt">목표 금액 (원)</label><input id="gAmt" type="number" inputmode="numeric" min="1000" step="1000" placeholder="50000"></div>
+   </div>
+   <button class="mt" id="gAdd" style="width:100%">목표 추가</button>
+  </div>
+ </div>
+ <div class="grid mt">
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><h3 style="flex:1 1 auto;margin:0">저금 그래프</h3><div class="seg" id="gSeg" style="flex:0 0 160px;margin:0"><button data-k="w" class="on">주별</button><button data-k="m">월별</button></div></div>
+   <div class="chart" id="pChart"></div>
+  </div>
+  <div class="card">
+   <h3>저금통 기록</h3>
+   <ul class="list" id="pList"></ul>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<footer class="wrap" style="padding:0 0 40px">
+ <details class="card"><summary>💾 백업 / 다른 기기로 옮기기</summary>
+  <p class="note" style="margin-top:0">기록은 이 기기의 브라우저 안에만 저장돼요. 폰을 바꾸거나 앱 데이터를 지우기 전에 백업 파일을 내려받아 두세요.</p>
+  <div class="row"><button id="bkOut" type="button">⬇️ 백업 파일 내려받기</button><button id="bkIn" type="button">⬆️ 백업 불러오기</button></div>
+  <input type="file" id="bkFile" accept="application/json,.json" hidden>
+ </details>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card"><div id="mBody"></div><div class="row mt" id="mBtns"></div></div></div>
+<div class="modal" id="pSheet" role="dialog" aria-modal="true" aria-labelledby="pHd"><div class="card"><h3 id="pHd">📍 자주 가는 곳</h3><p class="note" style="margin:0">눌러서 고르면 "어디에 썼나요"에 들어가요</p><ul class="list places" id="pList2"></ul><div class="pick"><input id="pNew" maxlength="20" placeholder="새 장소 이름"><button id="pAdd" class="pri" type="button">추가</button></div><p class="note" style="text-align:start">새 장소는 지금 고른 종류로 저장돼요.</p><button id="pClose" type="button" style="width:100%;margin-top:6px">닫기</button></div></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+{
+const W='일월화수목금토';
+const CATS=['간식','학용품','교통','놀이','선물','책','기타'];
+const LS='kh-allowance-planner-v1';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const won=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR')+'원';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=id=>document.getElementById(id);
+const md=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()+' ('+W[d.getDay()]+')'};
+const toMin=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b};
+
+const blank=()=>({v:1,upd:0,entries:[],piggy:[],goals:[],ask:{},plans:[],focus:[],timer:null,acads:[],hw:{},extra:[],places:null});
+let S=blank();
+try{const r=localStorage.getItem(LS);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){}
+
+/* ---- 저장 (기기 + 계정) ---- */
+let db=null,docRef=null,wTimer=null,writing=false,again=false;
+const setSync=t=>{$('sync').textContent=t};
+function save(){
+ S.upd=Date.now();
+ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ clearTimeout(wTimer);wTimer=setTimeout(push,700);
+}
+async function push(){
+ if(!docRef)return;
+ if(writing){again=true;return}
+ writing=true;
+ try{await docRef.set({json:JSON.stringify(S),upd:S.upd});setSync('☁️ 폰·PC 모두 저장됨')}
+ catch(e){setSync('이 기기에만 저장됨')}
+ writing=false;if(again){again=false;push()}
+}
+async function pull(){
+ if(!docRef)return;
+ try{
+  const snap=await docRef.get();
+  if(snap.metadata&&snap.metadata.fromCache)return;
+  if(snap.exists){const d=snap.data();if(d.upd>(S.upd||0)){S=Object.assign(blank(),JSON.parse(d.json));try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}else if(d.upd<S.upd)push()}
+  else if(S.upd)push();
+  setSync('☁️ 폰·PC 모두 저장됨');
+ }catch(e){setSync('이 기기에만 저장됨')}
+}
+setSync('📱 이 기기에 저장됨');
+
+/* ---- 공통 UI ---- */
+let tT;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2600)}
+function modal(html,btns){$('mBody').innerHTML=html;const b=$('mBtns');b.innerHTML='';btns.forEach(x=>{const e=document.createElement('button');e.textContent=x.t;if(x.c)e.className=x.c;e.onclick=()=>{$('modal').classList.remove('show');x.f&&x.f()};b.appendChild(e)});$('modal').classList.add('show');b.lastChild&&b.lastChild.focus()}
+function confetti(){const c=$('confetti');const cols=['#ffd23f','#ff5f97','#3346d3','#16a06a','#ff8a3d'];c.innerHTML=Array.from({length:70},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.8}s"></i>`).join('');setTimeout(()=>c.innerHTML='',3400)}
+
+/* ---- 계산 ---- */
+const mk=s=>s.slice(0,7);
+const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)?x.amt:0),0);
+function month(m){
+ const inc=sum(S.entries,x=>x.type==='in'&&mk(x.date)===m);
+ const out=sum(S.entries,x=>x.type==='out'&&mk(x.date)===m);
+ const sv=sum(S.piggy,x=>x.type==='save'&&mk(x.date)===m);
+ const tk=sum(S.piggy,x=>x.type==='take'&&mk(x.date)===m);
+ return{inc,out,sv,tk,left:inc-out-sv+tk};
+}
+const wallet=()=>sum(S.entries,x=>x.type==='in')-sum(S.entries,x=>x.type==='out')-sum(S.piggy,x=>x.type==='save')+sum(S.piggy,x=>x.type==='take');
+const pigBal=()=>sum(S.piggy,x=>x.type==='save')-sum(S.piggy,x=>x.type==='take');
+
+/* ---- 용돈 ---- */
+let viewM=mk(today()),kind='out',taps=[],pkind='save',ptaps=[],gmode='w';
+$('eCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('eDate').value=today();
+const eTotal=()=>taps.reduce((a,b)=>a+b,0)+(Number($('eDirect').value)||0);
+function drawE(){$('eAmt').textContent=won(eTotal());$('eAmt').className='amount '+(kind==='out'?'out':'in')}
+$('eTaps').onclick=e=>{const a=e.target.closest('button');if(!a)return;taps.push(+a.dataset.a);drawE()};
+$('eUndo').onclick=()=>{taps.pop();drawE()};
+$('eReset').onclick=()=>{taps=[];$('eDirect').value='';drawE()};
+$('eDirect').oninput=drawE;
+const DEF_PLACES=[['편의점 CU','간식'],['편의점 세븐일레븐','간식'],['편의점 GS25','간식'],['문구방구','학용품'],['뭉게뭉게','기타'],['메가 커피','간식'],['컴포즈 커피','간식'],['하하 아이스','간식'],['다이소','학용품'],['프리헷 카페','간식']];
+const places=()=>{if(!Array.isArray(S.places))S.places=DEF_PLACES.map(x=>({n:x[0],c:x[1]}));return S.places};
+function drawPlaces(){const l=places();$('pList2').innerHTML=l.length?l.map((x,i)=>`<li><button class="pl" data-i="${i}">${esc(x.n)} <span class="tag">${esc(x.c)}</span></button><button class="sm ghost" data-pd="${i}" aria-label="${esc(x.n)} 지우기">✕</button></li>`).join(''):'<li class="empty">아래에서 장소를 추가해 보세요</li>'}
+$('pOpen').onclick=()=>{drawPlaces();$('pSheet').classList.add('show')};
+$('pClose').onclick=()=>$('pSheet').classList.remove('show');
+$('pSheet').onclick=e=>{if(e.target===$('pSheet'))$('pSheet').classList.remove('show')};
+$('pList2').onclick=e=>{const a=e.target.closest('[data-i]'),d=e.target.closest('[data-pd]');
+ if(a){const x=places()[+a.dataset.i];$('eMemo').value=x.n;if(CATS.includes(x.c))$('eCat').value=x.c;$('pSheet').classList.remove('show');toast(x.n+' 골랐어요')}
+ if(d){places().splice(+d.dataset.pd,1);save();drawPlaces()}};
+const addPlace=()=>{const n=$('pNew').value.trim();if(!n){toast('장소 이름을 적어 주세요');return}if(places().some(x=>x.n===n)){toast('이미 있는 장소예요');return}places().push({n,c:$('eCat').value});$('pNew').value='';save();drawPlaces();const l=$('pList2');l.scrollTop=l.scrollHeight};
+$('pAdd').onclick=addPlace;$('pNew').onkeydown=e=>{if(e.key==='Enter')addPlace()};
+$('kindSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;kind=b.dataset.k;[...$('kindSeg').children].forEach(x=>x.classList.toggle('on',x===b));$('eMemoL').textContent=kind==='out'?'어디에 썼나요? (사용처)':'누구한테 받았나요?';$('eMemo').placeholder=kind==='out'?'예: 편의점':'예: 엄마 용돈';$('eCatBox').style.display=kind==='out'?'':'none';$('pOpen').style.display=kind==='out'?'':'none';$('eSave').textContent=kind==='out'?'지출 저장하기':'받은 용돈 저장하기';drawE()};
+$('eSave').onclick=()=>{
+ const amt=eTotal();if(amt<=0){toast('금액 버튼을 먼저 눌러 주세요');return}
+ const date=$('eDate').value||today();const m=mk(date);const before=month(m).out;
+ S.entries.push({id:uid(),type:kind,amt,memo:$('eMemo').value.trim(),cat:kind==='out'?$('eCat').value:'',date,ts:Date.now()});
+ taps=[];$('eDirect').value='';$('eMemo').value='';viewM=m;save();render();
+ const after=month(m).out;
+ if(kind==='out'&&after>50000&&before<=50000)modal('<div class="big out">⚠️ 5만원 넘었어요!</div><p>이번 달 쓴 돈이 '+won(after)+'이에요.<br>남은 날은 조금만 아껴 볼까요?</p>',[{t:'알겠어요',c:'pri'}]);
+ else if(kind==='out'&&after>=40000&&before<40000)toast('🟡 이번 달 4만원 넘게 썼어요. 조심!');
+ else toast(kind==='out'?'지출을 적었어요':'용돈을 적었어요 💰');
+};
+$('mPrev').onclick=()=>{const d=parse(viewM+'-01');d.setMonth(d.getMonth()-1);viewM=mk(ymd(d));render()};
+$('mNext').onclick=()=>{const d=parse(viewM+'-01');d.setMonth(d.getMonth()+1);viewM=mk(ymd(d));render()};
+function delEntry(id){S.entries=S.entries.filter(x=>x.id!==id);save();render()}
+
+function renderMoney(){
+ const[y,mm]=viewM.split('-');$('mTitle').textContent=y+'년 '+(+mm)+'월'+(viewM===mk(today())?' (이번 달)':'');
+ const M=month(viewM);
+ $('mWarn').innerHTML=M.out>50000?`<div class="warn r">🚨 이번 달 쓴 돈이 5만원을 넘었어요! (${won(M.out)})</div>`:M.out>=40000?`<div class="warn y">🟡 조심! 5만원까지 ${won(50000-M.out)} 남았어요.</div>`:'';
+ const td=sum(S.entries,x=>x.type==='out'&&x.date===today());
+ $('mStats').innerHTML=[['','이번 달 받은 돈',won(M.inc)],['','이번 달 쓴 돈',won(M.out)],['','오늘 쓴 돈',won(td)]].map(s=>`<div class="stat ${s[0]}"><span>${s[1]}</span><b>${s[2]}</b></div>`).join('');
+ const pct=Math.min(100,M.out/500);const col=M.out>50000?'var(--red)':M.out>=40000?'#e6b800':'var(--main2)';
+ $('calc').innerHTML=`<div class="ln"><span>받은 돈</span><span class="in">+${won(M.inc)}</span></div>
+ <div class="ln"><span>쓴 돈</span><span class="out">-${won(M.out)}</span></div>
+ <div class="ln"><span>저금</span><span>-${won(M.sv)}</span></div>
+ ${M.tk?`<div class="ln"><span>꺼낸 돈</span><span class="in">+${won(M.tk)}</span></div>`:''}
+ <div class="ln" style="border-top:2px solid var(--line);padding-top:6px;align-items:center"><b>남은 돈</b><b class="num" style="font-size:24px">${won(M.left)}</b></div>
+ <p class="note" style="margin-bottom:4px">5만원 중 ${won(M.out)} 사용</p><div class="bar"><i style="width:${pct}%;background:${col}"></i></div>`;
+ const outs=S.entries.filter(x=>x.type==='out'&&mk(x.date)===viewM);
+ const byC=CATS.map(c=>[c,sum(outs,x=>x.cat===c)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ const mx=byC.length?byC[0][1]:1;
+ $('cats').innerHTML=byC.length?byC.map(c=>`<div class="cat"><span>${c[0]}</span><div class="bar"><i style="width:${c[1]/mx*100}%;background:var(--pink)"></i></div><span>${won(c[1])}</span></div>`).join(''):'<p class="empty">아직 쓴 돈이 없어요</p>';
+ const list=S.entries.filter(x=>mk(x.date)===viewM).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+ $('eList').innerHTML=list.length?list.map(x=>`<li><div class="t">${esc(x.memo||(x.type==='in'?'용돈':'지출'))}${x.cat?`<span class="tag">${x.cat}</span>`:''}<small>${md(x.date)}</small></div><span class="amt ${x.type}">${x.type==='out'?'-':'+'}${won(x.amt)}</span><button class="sm ghost" data-del="${x.id}" aria-label="삭제">✕</button></li>`).join(''):'<li class="empty">이 달에는 기록이 없어요. 위에서 적어 보세요!</li>';
+}
+$('eList').onclick=e=>{const b=e.target.closest('[data-del]');if(b)modal('<p>이 기록을 지울까요?</p>',[{t:'아니요'},{t:'지우기',c:'pri',f:()=>delEntry(b.dataset.del)}])};
+
+/* ---- 저금통 ---- */
+const pTotal=()=>ptaps.reduce((a,b)=>a+b,0);
+function drawP(){$('pAmt').textContent=won(pTotal());$('pWallet').textContent=pkind==='save'?'지갑에서 빠져나가요 · 지금 지갑: '+won(wallet()):'지갑으로 돌아가요 · 저금통: '+won(pigBal())}
+$('pTaps').onclick=e=>{const a=e.target.closest('button');if(!a)return;ptaps.push(+a.dataset.a);drawP()};
+$('pUndo').onclick=()=>{ptaps.pop();drawP()};
+$('pReset').onclick=()=>{ptaps=[];drawP()};
+$('pSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;pkind=b.dataset.k;[...$('pSeg').children].forEach(x=>x.classList.toggle('on',x===b));$('pSave').textContent=pkind==='save'?'저금통에 넣기':'저금통에서 꺼내기';$('pMemoL').textContent=pkind==='save'?'메모 (선택)':'어디에 쓸 건가요?';$('pMemo').placeholder=pkind==='save'?'예: 세뱃돈 저금':'예: 친구 생일 선물';drawP()};
+function addPig(type,amt,memo,date){
+ const goalsBefore=S.goals.filter(g=>!g.done&&pigBal()>=g.amt).map(g=>g.id);
+ S.piggy.push({id:uid(),type,amt,memo,date:date||today(),ts:Date.now()});
+ save();render();
+ const hit=S.goals.find(g=>!g.done&&pigBal()>=g.amt&&!goalsBefore.includes(g.id));
+ if(type==='save'&&hit){confetti();modal(`<div class="big">🎉 목표 달성!</div><p><b>${esc(hit.name)}</b> 목표 ${won(hit.amt)}을 모았어요!</p>`,[{t:'최고! 👍',c:'pink'}])}
+ else toast(type==='save'?'🐷 저금했어요! 꿀꿀':'저금통에서 꺼냈어요');
+}
+$('pSave').onclick=()=>{
+ const amt=pTotal();if(amt<=0){toast('금액 버튼을 먼저 눌러 주세요');return}
+ if(pkind==='save'&&amt>wallet()){toast('지갑에 있는 돈('+won(wallet())+')보다 많아요');return}
+ if(pkind==='take'&&amt>pigBal()){toast('저금통에 '+won(pigBal())+'밖에 없어요');return}
+ if(pkind==='take'&&!$('pMemo').value.trim()){toast('어디에 쓸 건지 적어 주세요');$('pMemo').focus();return}
+ const memo=$('pMemo').value.trim();ptaps=[];$('pMemo').value='';addPig(pkind,amt,memo);
+};
+$('gAdd').onclick=()=>{const n=$('gName').value.trim(),a=Number($('gAmt').value);if(!n||!(a>0)){toast('목표 이름과 금액을 적어 주세요');return}S.goals.push({id:uid(),name:n,amt:a,done:false,ts:Date.now()});$('gName').value='';$('gAmt').value='';save();render();if(pigBal()>=a){confetti();toast('🎉 벌써 다 모았어요!')}};
+$('goals').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=S.goals.find(x=>x.id===b.dataset.id);if(!g)return;
+ if(b.dataset.act==='del')modal('<p>이 목표를 지울까요?</p>',[{t:'아니요'},{t:'지우기',c:'pri',f:()=>{S.goals=S.goals.filter(x=>x!==g);save();render()}}]);
+ if(b.dataset.act==='use')modal(`<div class="big">🛍️ ${esc(g.name)}</div><p>저금통에서 ${won(g.amt)}을 꺼내서 목표를 끝낼까요?</p>`,[{t:'나중에'},{t:'꺼내기',c:'pink',f:()=>{g.done=true;addPig('take',g.amt,'목표: '+g.name)}}]);
+};
+$('gSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;gmode=b.dataset.k;[...$('gSeg').children].forEach(x=>x.classList.toggle('on',x===b));renderPiggy()};
+const wkStart=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+function streak(){
+ const weeks=new Set(S.piggy.filter(x=>x.type==='save').map(x=>wkStart(x.date)));
+ let w=wkStart(today()),n=0;if(!weeks.has(w))w=addD(w,-7);
+ while(weeks.has(w)){n++;w=addD(w,-7)}return n;
+}
+function renderPiggy(){
+ const bal=pigBal();$('pBal').textContent=won(bal);
+ const st=streak();$('pStreak').innerHTML=st?`🔥 <b>${st}주 연속</b> 저금 중!`:'이번 주에 저금하면 연속 기록이 시작돼요';
+ drawP();
+ const act=S.goals.filter(g=>!g.done);
+ $('goals').innerHTML=act.length?act.map(g=>{const p=Math.min(100,bal/g.amt*100);const ok=bal>=g.amt;return`<div class="goal"><div class="row" style="justify-content:space-between"><b style="flex:1 1 auto">${ok?'🎉 ':''}${esc(g.name)}</b><span style="flex:0 0 auto" class="amt">${won(Math.min(bal,g.amt))} / ${won(g.amt)}</span></div><div class="bar" style="margin:6px 0"><i style="width:${p}%"></i></div><div class="row" style="justify-content:space-between"><small style="flex:1 1 auto;color:var(--mute)">${ok?'다 모았어요!':won(g.amt-bal)+' 더 모으면 돼요 ('+Math.floor(p)+'%)'}</small>${ok?`<button class="sm pink" style="flex:0 0 auto" data-act="use" data-id="${g.id}">꺼내 쓰기</button>`:''}<button class="sm ghost" style="flex:0 0 auto" data-act="del" data-id="${g.id}" aria-label="목표 삭제">✕</button></div></div>`}).join(''):'<p class="empty">갖고 싶은 것을 목표로 정해 보세요!</p>';
+ const done=S.goals.filter(g=>g.done);if(done.length)$('goals').innerHTML+=`<p class="note">이룬 목표: ${done.map(g=>esc(g.name)).join(', ')}</p>`;
+ let bars=[];
+ if(gmode==='w'){let w=wkStart(today());for(let i=7;i>=0;i--){const s=addD(w,-7*i),e=addD(s,7);bars.push([md(s).split(' ')[0]+'~',sum(S.piggy,x=>x.type==='save'&&x.date>=s&&x.date<e)])}}
+ else{const d=parse(today());d.setDate(1);for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);const m=mk(ymd(x));bars.push([(x.getMonth()+1)+'월',sum(S.piggy,p=>p.type==='save'&&mk(p.date)===m)])}}
+ const mx=Math.max(1,...bars.map(b=>b[1]));
+ $('pChart').innerHTML=bars.map(b=>`<div><em>${b[1]?(b[1]>=10000?(b[1]/10000).toFixed(b[1]%10000?1:0)+'만':(b[1]/1000)+'천'):''}</em><i style="height:${b[1]/mx*100}%"></i>${b[0]}</div>`).join('');
+ const l=[...S.piggy].sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,40);
+ $('pList').innerHTML=l.length?l.map(x=>`<li><div class="t">${x.type==='save'?'🐷 넣음':'🪙 꺼냄'}${x.memo?' · '+esc(x.memo):''}<small>${md(x.date)}</small></div><span class="amt ${x.type==='save'?'in':'out'}">${x.type==='save'?'+':'-'}${won(x.amt)}</span><button class="sm ghost" data-del="${x.id}" aria-label="삭제">✕</button></li>`).join(''):'<li class="empty">아직 저금 기록이 없어요</li>';
+ // 월말 남은 돈 저금 묻기
+ const t=today(),d=parse(t);const lastDay=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+ const prev=mk(ymd(new Date(d.getFullYear(),d.getMonth()-1,1)));const cur=mk(t);
+ let ask=null;
+ if(!S.ask[prev]&&month(prev).left>0&&S.entries.some(x=>mk(x.date)===prev))ask=[prev,'지난달'];
+ else if(d.getDate()>=lastDay-2&&!S.ask[cur]&&month(cur).left>0)ask=[cur,'이번 달'];
+ const amt=ask?Math.min(month(ask[0]).left,wallet()):0;
+ $('pAsk').innerHTML=ask&&amt>0?`<div class="warn y" style="font-weight:400"><b>🐷 ${ask[1]} 남은 돈 ${won(amt)}, 저금통에 넣을까요?</b><div class="row mt"><button class="pink" id="askYes">전부 저금하기</button><button id="askNo">이번엔 안 할래요</button></div></div>`:'';
+ if(ask&&amt>0){$('askYes').onclick=()=>{S.ask[ask[0]]='saved';addPig('save',amt,ask[1]+' 남은 돈')};$('askNo').onclick=()=>{S.ask[ask[0]]='skip';save();render()}}
+}
+$('pList').onclick=e=>{const b=e.target.closest('[data-del]');if(b)modal('<p>이 저금 기록을 지울까요?</p>',[{t:'아니요'},{t:'지우기',c:'pri',f:()=>{S.piggy=S.piggy.filter(x=>x.id!==b.dataset.del);save();render()}}])};
+
+/* ---- 화면 전환 ---- */
+const VIEWS=['money','piggy'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'money';VIEWS.forEach(x=>{$('v-'+x).classList.toggle('on',x===v)});[...$('nav').children].forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+addEventListener('hashchange',route);
+let lastDay=today();
+function render(){renderMoney();renderPiggy();$('heroBal').textContent=won(wallet());$('heroPig').textContent='🐷 저금통 '+won(pigBal());const M=month(mk(today()));$('hello').textContent=M.out>50000?'이번 달 5만원을 넘게 썼어요. 조금 아껴 볼까요?':'이번 달 '+won(M.out)+' 썼어요. 5만원까지 '+won(50000-M.out)+' 남았어요'}
+setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
+drawE();
+/* ---- 백업 ---- */
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$('bkOut').onclick=()=>{dlBlob(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),'allowance-backup-'+today()+'.json');toast('백업 파일을 내려받았어요')};
+$('bkIn').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!('upd' in d))throw 0;
+  modal('<p style="text-align:center">지금 기록을 지우고<br>백업 파일 내용으로 바꿀까요?</p>',[{t:'아니요'},{t:'바꾸기',c:'pri',f:()=>{S=Object.assign(blank(),d);save();render();toast('백업을 불러왔어요')}}])}
+ catch(err){toast('용돈기입장 백업 파일이 아니에요')}};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+route();render();
+}
+</script>
+</body>
+</html>
